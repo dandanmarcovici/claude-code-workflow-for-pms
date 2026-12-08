@@ -52,7 +52,7 @@ Full sequence, including the one-time design-brief and architecture-map bootstra
 | `peer-review` | Fetches real PR review comments, verifies each against the actual code, decides what's worth fixing | Opt-in, once a PR has real findings to reconcile |
 | `create-issue` | Fast-captures a bug or idea to your backlog mid-flow, 2-3 questions max | Whenever something surfaces while you're heads-down on something else |
 
-**`.claude/scripts/wait-for-codex.sh`**: run as a Monitor right after tagging `@codex review`, it polls the PR and pings Claude the moment Codex answers — so nobody sits refreshing GitHub waiting to find out. It stays quiet while Codex is thinking and always ends by saying something, answer or deadline.
+**`.claude/scripts/wait-for-codex.sh`**: run as a Monitor right after tagging `@codex review`, it polls the PR and pings Claude once Codex has finished reviewing the latest commit, saying whether it found anything — so nobody sits refreshing GitHub waiting to find out. It checks the commit Codex reviewed, not whether Codex posted something: Codex posts a "Running" placeholder as soon as it starts. It stays quiet while Codex is thinking and always ends by saying something, answer or deadline.
 
 ## Requirements
 
