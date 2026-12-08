@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  Starting point for docs/architecture.html (see the architecture-map skill).
+  Everything below is a fictional example: replace the nodes, edges, journeys,
+  parts and decisions with the project's own. Keep the structure: one map,
+  journeys that light it up step by step, parts with a status chip, key decisions.
+  Node ids start with n-, edge ids with e-; a journey step lists the ids it lights.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Architecture Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #eceae4;
+  --panel: #f7f6f2;
+  --ink: #1f2328;
+  --muted: #5d6168;
+  --line: #b9b6ad;
+  --accent: #e8b400;
+  --accent-ink: #1f2328;
+  --accent-soft: #f6e7a8;
+  --ok: #2f7d4f;
+  --next: #2d63b5;
+  --plan: #8a8f96;
+  --err: #b4412f;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 28px 20px 56px; display: grid; gap: 32px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: 0.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.5rem; line-height: 1.05; }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 72ch; }
+.eyebrow { font: 500 0.72rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+header { display: grid; gap: 10px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 0.82rem var(--mono); color: var(--muted); }
+section { display: grid; gap: 14px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.node rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.node.planned rect { fill: none; stroke: var(--plan); stroke-dasharray: 6 5; }
+.node text { fill: var(--ink); font-family: var(--body); }
+.node .t { font: 600 16px var(--display); letter-spacing: 0.02em; }
+.node .s { font: 11px var(--mono); fill: var(--muted); }
+.node.planned .t, .node.planned .s { fill: var(--plan); }
+.node.next .s { fill: var(--next); }
+.node.active rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.node.active.planned rect { fill: var(--accent-soft); }
+.edge path { fill: none; stroke: var(--muted); stroke-width: 1.75; marker-end: url(#arr); }
+.edge.planned path { stroke: var(--plan); stroke-dasharray: 5 5; stroke-width: 1.5; marker-end: url(#arr-plan); }
+.edge text { font: 11px var(--mono); fill: var(--muted); }
+.edge.active path { stroke: var(--accent); stroke-width: 3.5; marker-end: url(#arr-on); }
+.edge.active text { fill: var(--ink); font-weight: 500; }
+#arr path { fill: var(--muted); }
+#arr-on path { fill: var(--accent); }
+#arr-plan path { fill: var(--plan); }
+
+.journey { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .journey { grid-template-columns: minmax(0, 1fr); } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.steps button { width: 100%; text-align: left; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: baseline;
+  background: none; border: 1px solid transparent; border-radius: 5px; padding: 7px 9px; font: inherit; color: var(--ink); cursor: pointer; }
+.steps button:hover { border-color: var(--line); }
+.steps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.steps button[aria-current="step"] { background: var(--accent); color: var(--accent-ink); }
+.steps .n { font: 600 0.98rem var(--display); }
+.detail { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.detail .where { font: 0.78rem var(--mono); color: var(--muted); }
+.detail pre { margin: 0; padding: 10px 12px; background: var(--bg); border-radius: 4px; overflow-x: auto; font: 0.82rem/1.5 var(--mono); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 500 0.9rem var(--body); padding: 7px 14px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nav { display: flex; gap: 8px; }
+.nav button { font: 500 0.85rem var(--body); padding: 6px 12px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.nav button:focus-visible { outline: 2px solid var(--accent); }
+.nav button:disabled { opacity: 0.45; cursor: default; }
+
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.chip { display: inline-block; font: 500 0.72rem var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.chip.built { color: var(--ok); }
+.chip.next { color: var(--next); }
+.chip.plan { color: var(--plan); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 22px; height: 0; border-top: 3px solid var(--accent); }
+.sw.s { border-top: 2px solid var(--muted); }
+.sw.d { border-top: 2px dashed var(--plan); }
+.notes { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 78ch; }
+.notes li { padding-left: 2px; }
+.notes li strong { font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .node rect, .edge path { transition: fill .2s, stroke .2s, stroke-width .2s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Example project · living architecture map</span>
+    <h1>How a request moves through the system</h1>
+    <p>This system takes a user request, turns it into a written plan, and carries out the work through tools and an external API. Memory keeps the thread context, including notes from a person, and an inbox lets a human pause the agent and take over so the two never reply at the same time. This page is the living architecture map: the agent updates it whenever a change adds a component or changes a flow, so the map and the explanations stay aligned with what actually runs.</p>
+    <div class="meta">
+      <span>As of: slice 14 (resume from human notes) · next: Inbox takeover controls</span>
+      <span>12 components</span>
+    </div>
+  </header>
+
+  <section aria-labelledby="map">
+    <h2 id="map">The map</h2>
+    <div class="legend">
+      <span><i class="sw"></i> Live path in the current step</span>
+      <span><i class="sw s"></i> Built, not in this step</span>
+      <span><i class="sw d"></i> Planned, not built yet</span>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 1112 250" role="img" aria-label="Architecture wiring diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 Z"/>
+          </marker>
+          <marker id="arr-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 Z"/>
+          </marker>
+          <marker id="arr-plan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 Z"/>
+          </marker>
+        </defs>
+
+        <!-- row 1: xs 16,202,388,574,760,946  y=18 w=170 h=72 -->
+        <g class="node" id="n-user">
+          <rect x="16" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="28" y="46">User</text>
+          <text class="s" x="28" y="66">person · entry</text>
+        </g>
+        <g class="node" id="n-chat">
+          <rect x="206" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="218" y="46">Chat UI</text>
+          <text class="s" x="218" y="66">src/chat/</text>
+        </g>
+        <g class="node" id="n-agent">
+          <rect x="396" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="408" y="46">Agent</text>
+          <text class="s" x="408" y="66">src/agent/</text>
+        </g>
+        <g class="node" id="n-planner">
+          <rect x="586" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="598" y="46">Planner</text>
+          <text class="s" x="598" y="66">src/planner/</text>
+        </g>
+        <g class="node" id="n-tools">
+          <rect x="776" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="788" y="46">Tools</text>
+          <text class="s" x="788" y="66">src/tools/</text>
+        </g>
+        <g class="node next" id="n-api">
+          <rect x="966" y="18" width="128" height="72" rx="5"/>
+          <text class="t" x="978" y="46">External API</text>
+          <text class="s" x="978" y="66">src/tools/api/</text>
+        </g>
+
+        <!-- row 2: y=178 h=58 -->
+        <g class="node planned" id="n-scheduler">
+          <rect x="16" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="28" y="202">Scheduler</text>
+          <text class="s" x="28" y="220">src/scheduler/</text>
+        </g>
+        <g class="node next" id="n-inbox">
+          <rect x="206" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="218" y="202">Inbox</text>
+          <text class="s" x="218" y="220">src/inbox/</text>
+        </g>
+        <g class="node" id="n-memory">
+          <rect x="396" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="408" y="202">Memory</text>
+          <text class="s" x="408" y="220">src/memory/</text>
+        </g>
+        <g class="node" id="n-database">
+          <rect x="586" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="598" y="202">Database</text>
+          <text class="s" x="598" y="220">src/db/</text>
+        </g>
+        <g class="node" id="n-logs">
+          <rect x="776" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="788" y="202">Logs</text>
+          <text class="s" x="788" y="220">src/logs/</text>
+        </g>
+        <g class="node planned" id="n-notifications">
+          <rect x="966" y="178" width="128" height="58" rx="5"/>
+          <text class="t" x="978" y="202">Notifications</text>
+          <text class="s" x="978" y="220">src/notify/</text>
+        </g>
+
+        <!-- edges -->
+        <g class="edge" id="e-user-chat"><path d="M146 54 H203"/><text x="174" y="45" text-anchor="middle" style="font-size:10px">request</text></g>
+        <g class="edge" id="e-chat-agent"><path d="M336 54 H393"/></g>
+        <g class="edge" id="e-agent-planner"><path d="M526 54 H583"/></g>
+        <g class="edge" id="e-planner-tools"><path d="M716 54 H773"/><text x="744" y="45" text-anchor="middle" style="font-size:10px">plan</text></g>
+        <g class="edge" id="e-tools-api"><path d="M906 54 H963"/><text x="934" y="45" text-anchor="middle" style="font-size:10px">call</text></g>
+        <g class="edge" id="e-chat-inbox"><path d="M270 90 V176"/></g>
+        <g class="edge" id="e-agent-memory"><path d="M460 90 V176"/></g>
+        <g class="edge" id="e-memory-db"><path d="M526 207 H583"/><text x="554" y="198" text-anchor="middle" style="font-size:10px">persist</text></g>
+        <g class="edge" id="e-tools-logs"><path d="M840 90 V176"/></g>
+        <g class="edge planned" id="e-scheduler-agent"><path d="M80 178 V134 H432 V90"/></g>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="journey-h">
+    <h2 id="journey-h">How a request flows</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <p id="j-intro"></p>
+    <div class="journey">
+      <ol class="steps" id="steps"></ol>
+      <div class="detail" aria-live="polite">
+        <span class="where" id="d-where"></span>
+        <h3 id="d-title"></h3>
+        <p id="d-body"></p>
+        <pre id="d-code" hidden></pre>
+        <div class="nav">
+          <button id="prev" type="button">Previous</button>
+          <button id="next" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="parts-h">
+    <h2 id="parts-h">Parts and status</h2>
+    <p>One sentence on what each piece is for, plus where it lives and whether it is live.</p>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr>
+            <th>Part</th>
+            <th>Status</th>
+            <th>Where</th>
+            <th>Job</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>User</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">—</td>
+            <td>The person sending a request through the Chat UI. Entry point of every current flow.</td>
+          </tr>
+          <tr>
+            <td>Chat UI</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/chat/</td>
+            <td>Shows the conversation, forwards messages to the Agent, and reflects takeover state.</td>
+          </tr>
+          <tr>
+            <td>Agent</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/agent/</td>
+            <td>Owns the thread: calls the Planner, runs Tools, writes Memory, and pauses for the Inbox.</td>
+          </tr>
+          <tr>
+            <td>Planner</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/planner/</td>
+            <td>Turns a request into a short, reviewable text plan before any tool runs.</td>
+          </tr>
+          <tr>
+            <td>Tools</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/tools/</td>
+            <td>Executes planned steps and wraps calls to the External API. Retries a failed call once, then logs it.</td>
+          </tr>
+          <tr>
+            <td>External API</td>
+            <td><span class="chip next">In progress</span></td>
+            <td class="mono">src/tools/api/</td>
+            <td>Third-party services the Tools layer calls for data or actions outside this project. Timeout handling is not live yet.</td>
+          </tr>
+          <tr>
+            <td>Memory</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/memory/</td>
+            <td>Short-lived context for the thread, including what a person said during takeover.</td>
+          </tr>
+          <tr>
+            <td>Database</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/db/</td>
+            <td>Durable storage for conversation history, plan snapshots, and notes.</td>
+          </tr>
+          <tr>
+            <td>Inbox</td>
+            <td><span class="chip next">In progress</span></td>
+            <td class="mono">src/inbox/</td>
+            <td>Lets a person pause the Agent, take over a thread, and send a reply. Takeover controls are still being wired to Memory.</td>
+          </tr>
+          <tr>
+            <td>Notifications</td>
+            <td><span class="chip plan">Planned</span></td>
+            <td class="mono">src/notify/</td>
+            <td>Alerts when a thread needs a person or a tool fails. Not started.</td>
+          </tr>
+          <tr>
+            <td>Scheduler</td>
+            <td><span class="chip plan">Planned</span></td>
+            <td class="mono">src/scheduler/</td>
+            <td>Time-based runs without a new message in the Chat UI. Not started.</td>
+          </tr>
+          <tr>
+            <td>Logs</td>
+            <td><span class="chip built">Live</span></td>
+            <td class="mono">src/logs/</td>
+            <td>Execution records from the Agent and Tools: what ran, what failed, and how long it took.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="decisions-h">
+    <h2 id="decisions-h">Key decisions</h2>
+    <p>Why the system is shaped this way, not just what exists.</p>
+    <ul class="notes">
+      <li><strong>The Agent pauses when a human takes over the Inbox.</strong> This avoids double replies. While the Inbox owns the thread, the Agent does not answer, and it only resumes from the notes left in Memory.</li>
+      <li><strong>The plan is written as text and reviewed before Tools run.</strong> A person can follow a plan much more reliably than a code diff, and problems get caught at the start instead of after implementation.</li>
+      <li><strong>Memory stores human notes as first-class items.</strong> When the Agent comes back after a pause, it already knows what the person said and can continue the thread instead of starting over.</li>
+      <li><strong>The External API is isolated behind Tools.</strong> Retries, logging, and the timeout work still in progress all live in one place, so a change to an outside service does not leak into the Agent.</li>
+    </ul>
+  </section>
+
+</div>
+
+<script>
+const JOURNEYS = {
+  request: {
+    tab: "A user request",
+    intro: "The usual path: a person asks for something, the agent writes a plan, tools do the work, and the result is stored in memory.",
+    steps: [
+      {
+        title: "The user sends a request",
+        where: "Entry · User",
+        body: "A person writes a request in the Chat UI. Every flow on this map starts here; nothing else in the system invents work on its own yet, because the Scheduler is still planned.",
+        nodes: ["n-user"],
+        edges: []
+      },
+      {
+        title: "The Chat UI hands it to the Agent",
+        where: "src/chat/",
+        body: "The interface shows the conversation and forwards the new message to the Agent. If a person has already taken over the thread, the Chat UI stays in sync with the Inbox instead of starting a new run.",
+        nodes: ["n-user", "n-chat"],
+        edges: ["e-user-chat"]
+      },
+      {
+        title: "The Agent owns the thread",
+        where: "src/agent/",
+        body: "The Agent reads Memory for context, calls the Planner, and decides whether to keep working or pause for a person. It is the only component allowed to start work on a thread.",
+        nodes: ["n-user", "n-chat", "n-agent", "n-memory"],
+        edges: ["e-user-chat", "e-chat-agent", "e-agent-memory"]
+      },
+      {
+        title: "The Planner writes a reviewable plan",
+        where: "src/planner/",
+        body: "The request becomes a short text plan: the steps to run, which tools to call, and a risk note for any external call. This is the document a person can actually read before anything is executed.",
+        code: "plan:\n  1. read thread context from memory\n  2. call the external API\n  3. write the result back to memory\nrisk: API timeout handling is not live yet",
+        nodes: ["n-user", "n-chat", "n-agent", "n-planner", "n-memory"],
+        edges: ["e-user-chat", "e-chat-agent", "e-agent-planner", "e-agent-memory"]
+      },
+      {
+        title: "Tools run the plan and call the External API",
+        where: "src/tools/  ·  src/tools/api/",
+        body: "The Tools layer executes the approved steps and wraps every outside call. Timeout handling for the External API is still in progress, so a failed call is retried once and then written to Logs.",
+        nodes: ["n-user", "n-chat", "n-agent", "n-planner", "n-tools", "n-api", "n-logs"],
+        edges: ["e-user-chat", "e-chat-agent", "e-agent-planner", "e-planner-tools", "e-tools-api", "e-tools-logs"]
+      },
+      {
+        title: "Results are written to Memory",
+        where: "src/memory/  ·  src/db/",
+        body: "What the Agent did, what came back from Tools, and any notes from a person are stored in Memory and persisted in the Database. When the Agent resumes after a pause, it continues from those notes instead of starting over.",
+        nodes: ["n-user", "n-chat", "n-agent", "n-planner", "n-tools", "n-api", "n-memory", "n-database", "n-logs"],
+        edges: ["e-user-chat", "e-chat-agent", "e-agent-planner", "e-planner-tools", "e-tools-api", "e-agent-memory", "e-memory-db", "e-tools-logs"]
+      },
+      {
+        title: "A person can take over in the Inbox",
+        where: "src/inbox/  ·  in progress",
+        body: "If the thread needs a human, the Agent pauses and the Inbox takes the conversation. While it is paused, the Agent does not reply. Takeover controls are still being wired to Memory, and Notifications for threads that need a person are still planned.",
+        nodes: ["n-chat", "n-agent", "n-inbox", "n-memory"],
+        edges: ["e-chat-inbox", "e-agent-memory"]
+      }
+    ]
+  },
+  takeover: {
+    tab: "A human takeover",
+    intro: "When a person needs to step in: the Inbox pauses the Agent, the person replies, and the Agent later resumes from those notes.",
+    steps: [
+      {
+        title: "The Inbox takes the thread",
+        where: "src/inbox/  ·  in progress",
+        body: "A person opens the Inbox and pauses the Agent. Takeover controls are still being wired to Memory, but the contract is already decided: only one of them may reply at a time.",
+        nodes: ["n-inbox", "n-chat", "n-agent"],
+        edges: ["e-chat-inbox"]
+      },
+      {
+        title: "The Agent stays silent",
+        where: "src/agent/",
+        body: "While the Inbox owns the thread, the Agent does not send a reply. This is the decision that prevents the two from talking over each other.",
+        nodes: ["n-inbox", "n-agent", "n-chat"],
+        edges: ["e-chat-inbox"]
+      },
+      {
+        title: "Human notes are stored in Memory",
+        where: "src/memory/  ·  src/db/",
+        body: "What the person said is written to Memory as a first-class item and persisted in the Database, alongside whatever the Agent had already done.",
+        nodes: ["n-inbox", "n-memory", "n-database", "n-agent"],
+        edges: ["e-agent-memory", "e-memory-db"]
+      },
+      {
+        title: "The Agent resumes from those notes",
+        where: "src/agent/  ·  slice 14",
+        body: "When the pause ends, the resume path reads the human notes from Memory and continues the thread instead of starting over. Notifications that a thread needs a person are still planned.",
+        nodes: ["n-agent", "n-memory", "n-inbox", "n-chat"],
+        edges: ["e-agent-memory", "e-chat-inbox"]
+      }
+    ]
+  }
+};
+
+let currentJourney = "request";
+let currentStep = 0;
+
+const tabsEl = document.getElementById("tabs");
+const introEl = document.getElementById("j-intro");
+const stepsEl = document.getElementById("steps");
+const whereEl = document.getElementById("d-where");
+const titleEl = document.getElementById("d-title");
+const bodyEl = document.getElementById("d-body");
+const codeEl = document.getElementById("d-code");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+
+function renderTabs() {
+  tabsEl.innerHTML = "";
+  Object.entries(JOURNEYS).forEach(([id, j], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", id === currentJourney ? "true" : "false");
+    b.textContent = j.tab;
+    b.addEventListener("click", () => {
+      currentJourney = id;
+      currentStep = 0;
+      render();
+    });
+    tabsEl.appendChild(b);
+  });
+}
+
+function highlight(step) {
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("active"));
+  document.querySelectorAll(".edge").forEach((e) => e.classList.remove("active"));
+  (step.nodes || []).forEach((id) => document.getElementById(id)?.classList.add("active"));
+  (step.edges || []).forEach((id) => document.getElementById(id)?.classList.add("active"));
+}
+
+function render() {
+  const j = JOURNEYS[currentJourney];
+  introEl.textContent = j.intro;
+  renderTabs();
+  stepsEl.innerHTML = "";
+  j.steps.forEach((step, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    if (i === currentStep) b.setAttribute("aria-current", "step");
+    b.innerHTML = '<span class="n">' + (i + 1) + "</span><span>" + step.title + "</span>";
+    b.addEventListener("click", () => { currentStep = i; render(); });
+    li.appendChild(b);
+    stepsEl.appendChild(li);
+  });
+  const step = j.steps[currentStep];
+  whereEl.textContent = step.where;
+  titleEl.textContent = step.title;
+  bodyEl.textContent = step.body;
+  if (step.code) {
+    codeEl.hidden = false;
+    codeEl.textContent = step.code;
+  } else {
+    codeEl.hidden = true;
+    codeEl.textContent = "";
+  }
+  prevBtn.disabled = currentStep === 0;
+  nextBtn.disabled = currentStep === j.steps.length - 1;
+  highlight(step);
+}
+
+prevBtn.addEventListener("click", () => { if (currentStep > 0) { currentStep--; render(); } });
+nextBtn.addEventListener("click", () => {
+  const j = JOURNEYS[currentJourney];
+  if (currentStep < j.steps.length - 1) { currentStep++; render(); }
+});
+
+render();
+</script>
+</body>
+</html>
