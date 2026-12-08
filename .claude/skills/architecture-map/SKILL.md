@@ -67,4 +67,4 @@ This is what makes the map worth having: a stale map is worse than none, because
 - **Plan Mode**: every plan says what changes on the map: a new box, a new arrow, a status chip moving, a journey step rewritten, or "no change to the map". The user approves the map change together with the plan.
 - **`execute`**: when the change adds, removes or rewires a component or changes a flow, update the page in the same branch as the code, so the map and the code ship in the same PR. Update the "as of" line, move status chips, rewrite the journey steps the change touched. Run the script check again.
 - **Done**: the report says what changed on the map, so the user can open it and look. This is the review moment: the user reads the map, not the diff.
-- Bug fixes, refactors inside one component and copy tweaks don't touch the map. Don't update it for the sake of it.
+- What decides is the effect, not the kind of change. A bug fix that changes a flow updates the map; a refactor or a copy tweak that leaves the mapped components and flows as they were doesn't touch it. Don't update it for the sake of it.
