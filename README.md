@@ -17,9 +17,10 @@ explore
     ↓
 visual-explore      (UI features only)
     ↓
-Plan Mode           (native, the real due-diligence step, ends with a Proof section)
-    ↓
-execute             (verifies against the plan's Proof, shows evidence)
+Plan Mode           (native, the real due-diligence step, ends with a Proof section
+    ↓                and what the change does to the architecture map)
+execute             (verifies against the plan's Proof, shows evidence,
+    ↓                updates the architecture map when components or flows change)
     ↓
 /code-review        (native, every session before pushing)
     ↓
@@ -34,7 +35,7 @@ peer-review         (optional, reconciles findings before merging)
 merge
 ```
 
-Full sequence, including the one-time design-brief bootstrap and the optional deep-review escalation, is in the `dev-workflow` skill — `.claude/skills/dev-workflow/SKILL.md`, readable directly on GitHub.
+Full sequence, including the one-time design-brief and architecture-map bootstraps and the optional deep-review escalation, is in the `dev-workflow` skill — `.claude/skills/dev-workflow/SKILL.md`, readable directly on GitHub.
 
 ## What's inside
 
@@ -45,8 +46,9 @@ Full sequence, including the one-time design-brief bootstrap and the optional de
 | `dev-workflow` | The full sequence and rules — auto-invoked at the start of feature/bug work, or run `/dev-workflow` directly | Loads automatically; that's the point |
 | `explore` | Reads the codebase, asks clarifying questions, surfaces ambiguity, no code written yet | Before every feature or fix |
 | `design-brief` | Discovery session that produces `docs/design-guidelines.md`: aesthetic direction, typography, palette, layout patterns | Once per product, or a deliberate direction change, not per screen |
+| `architecture-map` | Draws `docs/architecture.html`, a living, interactive map of the system: components, connections, journeys you step through, status per part, key decisions. Plan Mode says what each change does to it, `execute` keeps it current | Once per project, when it has more than one moving part |
 | `visual-explore` | Iterates on UI directly in Claude Design before any code, extracts a `ui-spec-[feature].md` for the build to follow | New screens or structural layout changes |
-| `execute` | Implements the plan step by step, loading the design guidelines and ui-spec where they exist, then verifies against the plan's Proof and shows the evidence before reporting done | After Plan Mode's plan is approved |
+| `execute` | Implements the plan step by step, loading the design guidelines and ui-spec where they exist, then verifies against the plan's Proof and shows the evidence before reporting done, and updates the architecture map when the change touches components or flows | After Plan Mode's plan is approved |
 | `peer-review` | Fetches real PR review comments, verifies each against the actual code, decides what's worth fixing | Opt-in, once a PR has real findings to reconcile |
 | `create-issue` | Fast-captures a bug or idea to your backlog mid-flow, 2-3 questions max | Whenever something surfaces while you're heads-down on something else |
 
@@ -79,6 +81,7 @@ That's the whole install. Claude Code picks up `~/.claude/skills/` automatically
 
 - **Prefer Claude Code's native features over hand-rolled prompts.** A custom "plan" command and a custom "review" command both lost out to what's already native: Plan Mode and `/code-review`. Check before you build.
 - **Generic process vs. project-specific facts are not the same file.** A skill should work unmodified in any project; anything project-specific (where the backlog lives, which tool you use for a step) belongs in that project's `CLAUDE.md`, not hardcoded into the skill. Mixing the two is what makes a shared workflow quietly drift per project.
+- **Read the plan before the code, and the map after it.** If you don't read diffs, the plan is where you catch mistakes before they're built, and a living architecture map is where you keep a valid picture of what was built. The map only works if it's updated with every change that moves a component or a flow, by the agent, in the same PR as the code. A stale map is worse than none, because it's trusted.
 - **Don't build process artifacts nobody reads.** A changelog, a progress-percentage checklist on plan files: both got cut here because nobody, including me, ever read them live. A doc with no real reader is ceremony, not documentation.
 - **Automated review triggers aren't reliable: verify, don't hope.** GitHub's "review on PR open" integrations can silently not fire. Make the trigger an explicit step instead of an assumption.
 - **A design system is a bootstrap step, not a per-screen ritual.** Run the discovery session once, then extend it incrementally.
